@@ -1,0 +1,15 @@
+{
+    "pelicula": "Nombre de la película tal como quieres buscarla",
+    "fecha": "DD/MM/AA",
+    "hora": "HH:MM",
+    "lugar": "Lugar de la sesión",
+    "tmdb": {
+        "apiKey": "TU_API_KEY_DE_TMDB",
+        "bearerToken": "TU_BEARER_TOKEN_DE_TMDB"
+    },
+    "correo": {
+        "remitente": "tu.correo@gmail.com",
+        "nombre": "NOMBRE_DE_TU_CINE",
+        "passwordApp": "CONTRASEÑA_DE_APLICACIÓN_DE_GOOGLE"
+    }
+}

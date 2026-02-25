@@ -1,0 +1,38 @@
+# ── .NET ────────────────────────────────────────────────────────
+src/bin/
+src/obj/
+bin/
+obj/
+*.user
+*.suo
+.vs/
+*.log
+*.tmp
+
+# ── Publicación / Build ──────────────────────────────────────────
+publish/
+*.nupkg
+*.snupkg
+
+# ── 🔐 SECRETOS — NUNCA SUBIR ────────────────────────────────────
+# Copia Config/sesion.template.json → Config/sesion.json y rellena tus datos.
+# Contiene tu API Key de TMDB y contraseña de Gmail.
+Config/sesion.json
+
+# ── Datos de asistentes reales ───────────────────────────────────
+# Sube solo asistentes.example.csv, no el real
+Assets/Data/asistentes.csv
+
+# ── PDFs generados ────────────────────────────────────────────────
+Output/
+*.pdf
+
+# ── Chromium descargado por PuppeteerSharp (fallback) ────────────
+.local-chromium/
+
+# ── OS ────────────────────────────────────────────────────────────
+.DS_Store
+Thumbs.db
+desktop.ini
+
+FlujoDeTrabajo.md
