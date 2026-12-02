@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { Suspense } from "react";
 import { Brand } from "@/components/brand";
 import { getCurrentUser } from "@/lib/auth";
@@ -22,14 +23,14 @@ export default function HomePage() {
         <ActionCard
           emoji="🎟️"
           title="Nueva sesión"
-          description="Busca la película, elige invitados y envía las entradas."
-          soon
+          description="Busca la película, elige fecha y lugar y guarda la sesión."
+          href="/sesiones/nueva"
         />
         <ActionCard
           emoji="🗂️"
           title="Historial"
-          description="Consulta sesiones pasadas, asistentes y estado de las invitaciones."
-          soon
+          description="Consulta tus sesiones, asistentes y estado de las invitaciones."
+          href="/sesiones"
         />
       </main>
     </>
@@ -71,29 +72,28 @@ function ActionCard({
   emoji,
   title,
   description,
-  soon = false,
+  href,
 }: {
   emoji: string;
   title: string;
   description: string;
-  soon?: boolean;
+  href: string;
 }) {
   return (
-    <div className="flex items-start gap-4 rounded-2xl border border-line bg-surface p-5">
+    <Link
+      href={href}
+      className="flex items-center gap-4 rounded-2xl border border-line bg-surface p-5 transition active:scale-[0.98] active:bg-line"
+    >
       <span className="text-3xl" aria-hidden="true">
         {emoji}
       </span>
       <div className="flex-1">
-        <h2 className="flex items-center gap-2 font-semibold">
-          {title}
-          {soon && (
-            <span className="rounded-full bg-puche-gold/15 px-2 py-0.5 text-[10px] font-bold tracking-wide text-puche-gold uppercase">
-              Próximamente
-            </span>
-          )}
-        </h2>
+        <h2 className="font-semibold">{title}</h2>
         <p className="mt-1 text-sm text-muted">{description}</p>
       </div>
-    </div>
+      <span className="text-2xl text-puche-gold" aria-hidden="true">
+        ›
+      </span>
+    </Link>
   );
 }
