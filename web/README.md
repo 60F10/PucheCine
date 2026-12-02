@@ -50,10 +50,14 @@ El service worker solo se registra en producción. Para probarlo en local, usa `
 
 ### 2. Supabase
 
+PucheCine usa el proyecto existente `ControlImputaciones` (`https://veixlkzwlmzkzhutyddc.supabase.co`) con sus tablas en el esquema `puchecine`. Auth (`auth.users`) es compartido con la otra app del proyecto.
+
+
 1. En el panel del proyecto, ve a *Authentication* → *Sign In / Providers* → **Google**.
-2. Activa *Enable Sign in with Google*, pega *Client ID* y *Client Secret* y guarda. Copia la *Callback URL* que aparece ahí para el paso 1.6.
-3. Ve a *Authentication* → *URL Configuration*:
-   - *Site URL*: `https://TU-APP.vercel.app`.
+2. Activa *Enable Sign in with Google*, pega *Client ID* y *Client Secret* y guarda. Si ControlImputaciones ya usa Google con otro cliente, añade el *Client ID* de PucheCine en *Client IDs* (separados por comas) o reutiliza el mismo cliente añadiéndole los scopes y orígenes de PucheCine. Copia la *Callback URL* que aparece ahí para el paso 1.6.
+3. Ve a *Project Settings* → *Data API* → *Exposed schemas*, añade `puchecine` y guarda. Los clientes de `src/lib/supabase/` consultan ese esquema por defecto (`DB_SCHEMA`).
+4. Ve a *Authentication* → *URL Configuration*:
+   - *Site URL*: déjala como está; es la de ControlImputaciones y cambiarla rompería sus redirecciones.
    - *Redirect URLs*: añade `http://localhost:3000/auth/callback`, `https://TU-APP.vercel.app/auth/callback` y, para previews, `https://*-TU-USUARIO.vercel.app/auth/callback`.
 
 ### 3. Vercel
@@ -61,7 +65,7 @@ El service worker solo se registra en producción. Para probarlo en local, usa `
 1. En <https://vercel.com/new>, importa el repo `PucheCine`.
 2. En *Configure Project*, pulsa *Edit* junto a *Root Directory* y elige `web`. Vercel detecta Next.js solo.
 3. Despliega *Environment Variables* y añade `NEXT_PUBLIC_SUPABASE_URL` y `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` para *Production*, *Preview* y *Development*.
-4. Pulsa *Deploy*. Con la URL final, vuelve a los pasos 1.6 y 2.3 si aún no la tenías.
+4. Pulsa *Deploy*. Con la URL final, vuelve a los pasos 1.6 y 2.4 si aún no la tenías.
 
 ## Token de Google para la People API
 

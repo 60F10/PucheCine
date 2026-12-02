@@ -1,6 +1,8 @@
 import { createBrowserClient } from "@supabase/ssr";
-import { supabasePublishableKey, supabaseUrl } from "./env";
+import { DB_SCHEMA, supabasePublishableKey, supabaseUrl } from "./env";
 
 export function createClient() {
-  return createBrowserClient(supabaseUrl(), supabasePublishableKey());
+  return createBrowserClient(supabaseUrl(), supabasePublishableKey(), {
+    db: { schema: DB_SCHEMA },
+  });
 }

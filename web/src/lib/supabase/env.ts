@@ -13,3 +13,6 @@ export const supabasePublishableKey = (): string =>
     "NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY",
     process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY,
   );
+
+/** Esquema Postgres de PucheCine dentro del proyecto Supabase compartido. */
+export const DB_SCHEMA = "puchecine";
