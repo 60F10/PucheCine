@@ -8,6 +8,7 @@ import { createClient } from "@/lib/supabase/server";
 import { normalizarTelefono } from "@/lib/telefono";
 import { obtenerEntrada } from "@/lib/tickets/entrada";
 import { renderEmailEntrada } from "@/lib/tickets/email";
+import { pdfEntrada } from "@/lib/tickets/imagen";
 
 export type NuevoInvitado = {
   nombre: string;
@@ -178,12 +179,14 @@ export async function enviarEntradasEmail(
         barras: `${url}/codigo/barras`,
         qr: entrada.imdb_id ? `${url}/codigo/qr` : null,
       });
+      const pdf = await pdfEntrada(entrada);
       const mensajeId = await enviarCorreo({
         para: inv.email,
         nombreRemitente: entrada.nombre_cine,
         asunto: correo.asunto,
         html: correo.html,
         texto: correo.texto,
+        adjuntos: [{ nombre: `Entrada_${entrada.ticket_id}.pdf`, contenido: pdf, tipo: "application/pdf" }],
       });
       await supabase.rpc("finalizar_envio", { p_invitacion: id, p_ok: true, p_mensaje_id: mensajeId });
       enviadas++;

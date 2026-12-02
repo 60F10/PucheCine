@@ -7,6 +7,7 @@ export type CorreoSaliente = {
   asunto: string;
   html: string;
   texto: string;
+  adjuntos?: { nombre: string; contenido: Uint8Array; tipo: string }[];
 };
 
 export class EmailConfigError extends Error {}
@@ -46,6 +47,11 @@ export async function enviarCorreo(correo: CorreoSaliente): Promise<string> {
     subject: correo.asunto,
     html: correo.html,
     text: correo.texto,
+    attachments: correo.adjuntos?.map((a) => ({
+      filename: a.nombre,
+      content: Buffer.from(a.contenido),
+      contentType: a.tipo,
+    })),
   });
   return info.messageId;
 }
