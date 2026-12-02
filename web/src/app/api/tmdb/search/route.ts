@@ -24,6 +24,10 @@ export async function GET(request: NextRequest) {
     return NextResponse.json(await buscarPeliculas(q, pagina));
   } catch (err) {
     const status = err instanceof TmdbError ? err.status : 500;
+    if (err instanceof TmdbError && err.status === 503) {
+      console.error("[tmdb] configuración", err.message);
+      return NextResponse.json({ error: `TMDB mal configurado: ${err.message}` }, { status: 503 });
+    }
     console.error("[tmdb/search]", err);
     return NextResponse.json({ error: "No se pudo consultar TMDB" }, { status });
   }

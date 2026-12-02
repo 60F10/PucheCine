@@ -70,7 +70,7 @@ export function NuevaSesionForm() {
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               onKeyDown={(e) => e.key === "Enter" && e.preventDefault()}
-              className="w-full rounded-lg border border-neutral-300 px-3 py-3 text-base outline-none focus:border-[#1a2a6c] focus:ring-2 focus:ring-[#1a2a6c]/20"
+              className="w-full rounded-lg border border-neutral-300 bg-white px-3 py-3 text-base text-neutral-900 placeholder:text-neutral-400 outline-none focus:border-[#1a2a6c] focus:ring-2 focus:ring-[#1a2a6c]/20"
             />
             <ResultadosBusqueda estado={busqueda} onElegir={setElegida} />
           </>
@@ -90,7 +90,7 @@ export function NuevaSesionForm() {
               name="fecha"
               required
               ref={fechaRef}
-              className="rounded-lg border border-neutral-300 px-3 py-3 text-base font-normal text-neutral-900"
+              className="rounded-lg border border-neutral-300 bg-white px-3 py-3 text-base font-normal text-neutral-900 placeholder:text-neutral-400"
             />
             <ErrorCampo mensaje={state.campos?.fecha} />
           </label>
@@ -101,7 +101,7 @@ export function NuevaSesionForm() {
               name="hora"
               required
               defaultValue="21:30"
-              className="rounded-lg border border-neutral-300 px-3 py-3 text-base font-normal text-neutral-900"
+              className="rounded-lg border border-neutral-300 bg-white px-3 py-3 text-base font-normal text-neutral-900 placeholder:text-neutral-400"
             />
             <ErrorCampo mensaje={state.campos?.hora} />
           </label>
@@ -116,7 +116,7 @@ export function NuevaSesionForm() {
             autoComplete="off"
             placeholder="Salón de casa, terraza…"
             ref={lugarRef}
-            className="rounded-lg border border-neutral-300 px-3 py-3 text-base font-normal text-neutral-900"
+            className="rounded-lg border border-neutral-300 bg-white px-3 py-3 text-base font-normal text-neutral-900 placeholder:text-neutral-400"
           />
           <ErrorCampo mensaje={state.campos?.lugar} />
         </label>

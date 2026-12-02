@@ -41,14 +41,30 @@ interface RawDetails extends RawMovie {
  * Admite el token de lectura v4 (TMDB_READ_TOKEN, recomendado) o la API key v3
  * (TMDB_API_KEY, la que usaba sesion.json). Ninguno llega nunca al navegador.
  */
-function credenciales(): { headers: HeadersInit; params: Record<string, string> } {
-  const token = process.env.TMDB_READ_TOKEN;
-  if (token) return { headers: { Authorization: `Bearer ${token}` }, params: {} };
+type Credencial = { tipo: "token" | "apiKey"; headers: HeadersInit; params: Record<string, string> };
 
-  const apiKey = process.env.TMDB_API_KEY;
-  if (apiKey) return { headers: {}, params: { api_key: apiKey } };
+/** Tolera lo típico al pegar en Vercel: espacios, saltos de línea, comillas o el prefijo "Bearer ". */
+function limpiar(valor: string | undefined): string | null {
+  const v = valor
+    ?.trim()
+    .replace(/^["']|["']$/g, "")
+    .replace(/^Bearer\s+/i, "")
+    .trim();
+  return v ? v : null;
+}
 
-  throw new TmdbError("Falta TMDB_READ_TOKEN o TMDB_API_KEY en las variables de entorno", 500);
+function credenciales(): Credencial[] {
+  const lista: Credencial[] = [];
+  const token = limpiar(process.env.TMDB_READ_TOKEN);
+  if (token) lista.push({ tipo: "token", headers: { Authorization: `Bearer ${token}` }, params: {} });
+
+  const apiKey = limpiar(process.env.TMDB_API_KEY);
+  if (apiKey) lista.push({ tipo: "apiKey", headers: {}, params: { api_key: apiKey } });
+
+  if (lista.length === 0) {
+    throw new TmdbError("Falta TMDB_READ_TOKEN o TMDB_API_KEY en las variables de entorno", 503);
+  }
+  return lista;
 }
 
 async function tmdbFetch<T>(
@@ -56,21 +72,28 @@ async function tmdbFetch<T>(
   params: Record<string, string>,
   revalidate: number,
 ): Promise<T> {
-  const auth = credenciales();
-  const url = new URL(`${TMDB_BASE}${path}`);
-  for (const [k, v] of Object.entries({ ...params, ...auth.params, language: IDIOMA })) {
-    url.searchParams.set(k, v);
+  // Si el token v4 es rechazado (401) y hay API key v3, se reintenta con ella.
+  let ultimoStatus = 0;
+  for (const auth of credenciales()) {
+    const url = new URL(`${TMDB_BASE}${path}`);
+    for (const [k, v] of Object.entries({ ...params, ...auth.params, language: IDIOMA })) {
+      url.searchParams.set(k, v);
+    }
+
+    const res = await fetch(url, {
+      headers: { Accept: "application/json", ...auth.headers },
+      next: { revalidate },
+    });
+
+    if (res.ok) return (await res.json()) as T;
+
+    ultimoStatus = res.status;
+    console.error(`[tmdb] ${auth.tipo} → ${res.status} en ${path}: ${(await res.text()).slice(0, 200)}`);
+    if (res.status !== 401) break;
   }
 
-  const res = await fetch(url, {
-    headers: { Accept: "application/json", ...auth.headers },
-    next: { revalidate },
-  });
-
-  if (!res.ok) {
-    throw new TmdbError(`TMDB respondió ${res.status} en ${path}`, res.status === 404 ? 404 : 502);
-  }
-  return (await res.json()) as T;
+  if (ultimoStatus === 401) throw new TmdbError("Credencial de TMDB no válida", 503);
+  throw new TmdbError(`TMDB respondió ${ultimoStatus} en ${path}`, ultimoStatus === 404 ? 404 : 502);
 }
 
 function anioDe(releaseDate?: string): number | null {
