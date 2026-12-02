@@ -5,20 +5,20 @@
 
 -- security definer: el ID de entrada es único en toda la tabla, y con RLS
 -- el usuario solo vería sus propias filas al comprobar colisiones.
-create or replace function public.asignar_entrada()
+create or replace function puchecine.asignar_entrada()
 returns trigger
 language plpgsql
 security definer
 set search_path = ''
 as $$
 declare
-  v_sesion  public.sesiones%rowtype;
+  v_sesion  puchecine.sesiones%rowtype;
   v_anio    text;
   v_intento int := 0;
 begin
   -- Bloquea la sesión: serializa las altas concurrentes en la misma sesión
   select * into v_sesion
-    from public.sesiones
+    from puchecine.sesiones
    where id = new.sesion_id and user_id = new.user_id
      for update;
 
@@ -35,7 +35,7 @@ begin
       cross join lateral (select chr(65 + g.n) as fila) f
       cross join generate_series(1, v_sesion.asientos_por_fila) as a(asiento)
      where not exists (
-             select 1 from public.invitaciones i
+             select 1 from puchecine.invitaciones i
               where i.sesion_id = new.sesion_id
                 and i.fila = f.fila
                 and i.asiento = a.asiento)
@@ -67,7 +67,7 @@ begin
                               v_sesion.prefijo_ticket, v_anio,
                               100 + floor(random() * 899)::int);
       exit when not exists (
-        select 1 from public.invitaciones where ticket_id = new.ticket_id);
+        select 1 from puchecine.invitaciones where ticket_id = new.ticket_id);
       if v_intento >= 50 then
         raise exception 'No se pudo generar un ID de entrada libre para %-%',
           v_sesion.prefijo_ticket, v_anio
@@ -80,22 +80,22 @@ begin
 end;
 $$;
 
-revoke execute on function public.asignar_entrada() from public, anon, authenticated;
+revoke execute on function puchecine.asignar_entrada() from public, anon, authenticated;
 
 create trigger invitaciones_asignar_entrada
-  before insert on public.invitaciones
-  for each row execute function public.asignar_entrada();
+  before insert on puchecine.invitaciones
+  for each row execute function puchecine.asignar_entrada();
 
 -- Cambio manual de butaca: valida que siga dentro de la sala
-create or replace function public.validar_cambio_butaca()
+create or replace function puchecine.validar_cambio_butaca()
 returns trigger
 language plpgsql
 set search_path = ''
 as $$
 declare
-  v_sesion public.sesiones%rowtype;
+  v_sesion puchecine.sesiones%rowtype;
 begin
-  select * into v_sesion from public.sesiones where id = new.sesion_id;
+  select * into v_sesion from puchecine.sesiones where id = new.sesion_id;
   new.fila := upper(new.fila);
   if ascii(new.fila) - 64 > v_sesion.filas or new.asiento > v_sesion.asientos_por_fila then
     raise exception 'La butaca %-% está fuera de la sala', new.fila, new.asiento
@@ -106,25 +106,5 @@ end;
 $$;
 
 create trigger invitaciones_validar_butaca
-  before update of fila, asiento on public.invitaciones
-  for each row execute function public.validar_cambio_butaca();
-
--- ── Perfil automático al registrarse con Google ──────────────
-create or replace function public.crear_perfil()
-returns trigger
-language plpgsql
-security definer
-set search_path = ''
-as $$
-begin
-  insert into public.perfiles (id) values (new.id)
-  on conflict (id) do nothing;
-  return new;
-end;
-$$;
-
-revoke execute on function public.crear_perfil() from public, anon, authenticated;
-
-create trigger on_auth_user_created
-  after insert on auth.users
-  for each row execute function public.crear_perfil();
+  before update of fila, asiento on puchecine.invitaciones
+  for each row execute function puchecine.validar_cambio_butaca();

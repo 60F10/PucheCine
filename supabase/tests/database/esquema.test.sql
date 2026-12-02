@@ -1,16 +1,14 @@
 -- pgTAP: supabase test db
 begin;
 create extension if not exists pgtap with schema extensions;
-set search_path = public, extensions;
+set search_path = puchecine, extensions;
 
-select plan(22);
+select plan(23);
 
 -- ── Datos base (como postgres) ─────────────────────────────────
 insert into auth.users (id, email) values
   ('11111111-1111-1111-1111-111111111111', 'a@puchecine.test'),
   ('22222222-2222-2222-2222-222222222222', 'b@puchecine.test');
-
-select is((select count(*)::int from perfiles), 2, 'Se crea un perfil por usuario');
 
 -- Permisos de pgTAP para los roles de prueba
 grant usage on schema extensions to authenticated, anon;
@@ -18,6 +16,9 @@ grant usage on schema extensions to authenticated, anon;
 -- ── Usuario A ─────────────────────────────────────────────────
 set local role authenticated;
 set local request.jwt.claim.sub = '11111111-1111-1111-1111-111111111111';
+
+insert into perfiles (nombre_cine) values ('Cine Puche') on conflict (id) do nothing;
+select is((select nombre_cine from perfiles), 'Cine Puche', 'A crea su perfil tras el login');
 
 insert into sesiones (id, titulo, anio, fecha, hora, lugar, filas, asientos_por_fila)
 values ('aaaaaaaa-0000-0000-0000-000000000001', 'Interstellar', 2014,
@@ -81,6 +82,7 @@ set local request.jwt.claim.sub = '22222222-2222-2222-2222-222222222222';
 select is((select count(*)::int from sesiones), 0, 'B no ve las sesiones de A');
 select is((select count(*)::int from invitaciones), 0, 'B no ve las invitaciones de A');
 select is((select count(*)::int from contactos), 0, 'B no ve los contactos de A');
+select is((select count(*)::int from perfiles), 0, 'B no ve el perfil de A');
 
 select throws_ok($$
   insert into invitaciones (sesion_id, nombre, email)
