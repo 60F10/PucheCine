@@ -2,25 +2,45 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { AppHeader } from "@/components/app-header";
-import { EstadoBadge, type Tono } from "@/components/estado-badge";
+import { EstadoBadge } from "@/components/estado-badge";
 import {
-  ESTADO_ENVIO,
   ESTADO_SESION,
   formatearFecha,
   formatearHora,
   obtenerSesion,
-  type EnvioEstado,
+  type SesionDetalle,
 } from "@/lib/sesiones";
+import { entradaUrl, siteUrl } from "@/lib/site-url";
+import { telefonoWhatsApp } from "@/lib/telefono";
+import { mensajeWhatsApp } from "@/lib/tickets/email";
 import { ETIQUETA_AUTORIA, ETIQUETA_TIPO, posterUrl } from "@/lib/tmdb/types";
+import { AnadirInvitados } from "./anadir-invitados";
+import { InvitadosLista, type InvitacionVista } from "./invitados-lista";
 
 export const metadata: Metadata = { title: "Sesión" };
 
-const TONO_ENVIO: Record<EnvioEstado, Tono> = {
-  pendiente: "aviso",
-  enviando: "neutro",
-  enviada: "ok",
-  fallida: "error",
-};
+function vistaInvitaciones(sesion: SesionDetalle, base: string): InvitacionVista[] {
+  return sesion.invitaciones.map((inv) => {
+    const url = entradaUrl(base, inv.token_publico);
+    const texto = mensajeWhatsApp({ ...sesion, nombre: inv.nombre, butaca: inv.butaca }, url);
+    return {
+      id: inv.id,
+      nombre: inv.nombre,
+      email: inv.email,
+      telefono: inv.telefono,
+      canal: inv.canal,
+      butaca: inv.butaca,
+      ticketId: inv.ticket_id,
+      estado: inv.estado_envio,
+      abierta: inv.abierta_at !== null,
+      ultimoError: inv.ultimo_error,
+      urlEntrada: url,
+      whatsappHref: inv.telefono
+        ? `https://wa.me/${telefonoWhatsApp(inv.telefono)}?text=${encodeURIComponent(texto)}`
+        : null,
+    };
+  });
+}
 
 export default function SesionPage({ params }: PageProps<"/sesiones/[id]">) {
   return (
@@ -41,6 +61,7 @@ async function DetalleSesion({ params }: Pick<PageProps<"/sesiones/[id]">, "para
   if (!sesion) notFound();
 
   const poster = posterUrl(sesion.poster_path, "w342");
+  const base = await siteUrl();
 
   return (
     <>
@@ -78,25 +99,11 @@ async function DetalleSesion({ params }: Pick<PageProps<"/sesiones/[id]">, "para
 
       <section className="rounded-2xl border border-line bg-surface p-5">
         <h3 className="font-semibold">Invitados ({sesion.invitaciones.length})</h3>
-        {sesion.invitaciones.length === 0 ? (
-          <p className="mt-2 text-sm text-muted">
-            Aún no hay invitados. Pronto podrás elegirlos desde tus contactos de Google.
-          </p>
-        ) : (
-          <ul className="mt-3 divide-y divide-line">
-            {sesion.invitaciones.map((inv) => (
-              <li key={inv.id} className="flex items-center justify-between gap-3 py-3">
-                <div className="min-w-0">
-                  <p className="truncate font-medium">{inv.nombre}</p>
-                  <p className="truncate text-xs text-muted">
-                    Butaca {inv.butaca} · <span className="font-mono">{inv.ticket_id}</span>
-                  </p>
-                </div>
-                <EstadoBadge texto={ESTADO_ENVIO[inv.estado_envio]} tono={TONO_ENVIO[inv.estado_envio]} />
-              </li>
-            ))}
-          </ul>
-        )}
+        <InvitadosLista sesionId={sesion.id} invitaciones={vistaInvitaciones(sesion, base)} />
+        <AnadirInvitados
+          sesionId={sesion.id}
+          yaInvitados={sesion.invitaciones.flatMap((i) => [i.email, i.telefono].filter((v): v is string => v !== null))}
+        />
       </section>
     </>
   );

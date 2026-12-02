@@ -4,6 +4,7 @@ import type { TipoContenido } from "@/lib/tmdb/types";
 
 export type SesionEstado = "borrador" | "enviada" | "cancelada";
 export type EnvioEstado = "pendiente" | "enviando" | "enviada" | "fallida";
+export type CanalEnvio = "email" | "whatsapp";
 
 export type SesionResumen = {
   id: string;
@@ -19,11 +20,20 @@ export type SesionResumen = {
 export type Invitacion = {
   id: string;
   nombre: string;
-  email: string;
+  email: string | null;
+  telefono: string | null;
+  canal: CanalEnvio;
   butaca: string;
   ticket_id: string;
+  token_publico: string;
   estado_envio: EnvioEstado;
+  enviada_at: string | null;
+  abierta_at: string | null;
+  ultimo_error: string | null;
 };
+
+export const INVITACION_CAMPOS =
+  "id, nombre, email, telefono, canal, butaca, ticket_id, token_publico, estado_envio, enviada_at, abierta_at, ultimo_error";
 
 export type SesionDetalle = SesionResumen & {
   tipo_contenido: TipoContenido;
@@ -57,7 +67,7 @@ export async function obtenerSesion(id: string): Promise<SesionDetalle | null> {
   const { data, error } = await supabase
     .from("sesiones")
     .select(
-      `${RESUMEN}, tipo_contenido, director, imdb_id, invitaciones (id, nombre, email, butaca, ticket_id, estado_envio)`,
+      `${RESUMEN}, tipo_contenido, director, imdb_id, invitaciones (${INVITACION_CAMPOS})`,
     )
     .eq("id", id)
     .order("nombre", { referencedTable: "invitaciones" })

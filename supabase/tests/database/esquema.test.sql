@@ -3,7 +3,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set search_path = puchecine, extensions;
 
-select plan(23);
+select plan(28);
 
 -- ── Datos base (como postgres) ─────────────────────────────────
 insert into auth.users (id, email) values
@@ -76,6 +76,16 @@ $$, '42501', null, 'El cliente no puede fijar el ID de entrada');
 
 select is((select invitados::int from sesiones_historial), 4, 'El historial cuenta las invitaciones');
 
+-- ── Ciclo de envío ────────────────────────────────────────────
+select is((select count(*)::int from reservar_envio((select id from invitaciones where email = 'ana@ejemplo.com'))),
+          1, 'Se reserva una invitación pendiente');
+select is((select count(*)::int from reservar_envio((select id from invitaciones where email = 'ana@ejemplo.com'))),
+          0, 'Una invitación en envío no se reserva dos veces');
+select lives_ok($$
+  select finalizar_envio((select id from invitaciones where email = 'ana@ejemplo.com'), true, 'msg-1')
+$$, 'Se cierra el envío');
+select is((select estado::text from sesiones), 'enviada', 'La sesión pasa a enviada tras el primer envío');
+
 -- ── Usuario B ─────────────────────────────────────────────────
 set local request.jwt.claim.sub = '22222222-2222-2222-2222-222222222222';
 
@@ -96,6 +106,8 @@ select is((select lugar from sesiones), 'Salón de casa', 'B no puede editar la 
 -- ── Anónimo ───────────────────────────────────────────────────
 set local role anon;
 select throws_ok('select * from sesiones', '42501', null, 'anon no lee tablas');
+select throws_ok($$ select reservar_envio('aaaaaaaa-0000-0000-0000-000000000001') $$,
+                 '42501', null, 'anon no puede reservar envíos');
 reset role;
 select set_config('test.token', (select token_publico from invitaciones limit 1), true);
 set local role anon;
