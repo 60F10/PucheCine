@@ -2,7 +2,7 @@ import "server-only";
 import { createClient } from "@/lib/supabase/server";
 import type { TipoContenido } from "@/lib/tmdb/types";
 
-/** Datos que pinta una entrada (RPC puchecine.entrada_publica). */
+/** Datos que pinta una entrada (RPC puchecine.entrada_por_token). */
 export type Entrada = {
   nombre: string;
   butaca: string;
@@ -27,7 +27,7 @@ export async function obtenerEntrada(token: string): Promise<Entrada | null> {
   if (!TOKEN_RE.test(token)) return null;
 
   const supabase = await createClient();
-  const { data, error } = await supabase.rpc("entrada_publica", { p_token: token });
+  const { data, error } = await supabase.rpc("entrada_por_token", { p_token: token });
 
   if (error) throw new Error(`No se pudo cargar la entrada: ${error.message}`);
   return (data as Entrada[] | null)?.[0] ?? null;

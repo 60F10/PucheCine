@@ -29,8 +29,9 @@ alter table puchecine.invitaciones
     (canal = 'whatsapp' and telefono is not null)
   );
 
--- El proveedor ya no es solo Resend (Gmail SMTP, Resend…)
-alter table puchecine.invitaciones rename column resend_message_id to mensaje_id;
+-- resend_message_id guarda el Message-ID de cualquier proveedor (Gmail SMTP, Resend…)
+comment on column puchecine.invitaciones.resend_message_id is
+  'Message-ID del correo enviado, sea cual sea el proveedor (Gmail SMTP o Resend).';
 
 create unique index invitaciones_sesion_telefono_uq
   on puchecine.invitaciones (sesion_id, telefono) where telefono is not null;
@@ -80,7 +81,7 @@ begin
   update puchecine.invitaciones
      set estado_envio = case when p_ok then 'enviada' else 'fallida' end::puchecine.envio_estado,
          enviada_at   = case when p_ok then now() else enviada_at end,
-         mensaje_id   = case when p_ok then left(p_mensaje_id, 300) else mensaje_id end,
+         resend_message_id = case when p_ok then left(p_mensaje_id, 300) else resend_message_id end,
          ultimo_error = case when p_ok then null else left(p_error, 500) end,
          intentos     = case when estado_envio = 'enviando' then intentos else intentos + 1 end
    where id = p_invitacion
@@ -122,12 +123,10 @@ grant execute on function puchecine.reservar_envio(uuid) to authenticated;
 grant execute on function puchecine.finalizar_envio(uuid, boolean, text, text) to authenticated;
 grant execute on function puchecine.registrar_apertura(text) to anon, authenticated;
 
-
--- ── Entrada pública: añade el tipo de contenido ───────────────
+-- ── Entrada pública con tipo de contenido ─────────────────────
 -- En series, "director" guarda los creadores y la entrada lo rotula distinto.
-drop function puchecine.entrada_publica(text);
-
-create function puchecine.entrada_publica(p_token text)
+-- Función nueva para no cambiar la firma de entrada_publica.
+create or replace function puchecine.entrada_por_token(p_token text)
 returns table (
   nombre          text,
   butaca          text,
@@ -162,5 +161,5 @@ as $$
      and char_length(p_token) = 32;
 $$;
 
-revoke execute on function puchecine.entrada_publica(text) from public;
-grant execute on function puchecine.entrada_publica(text) to anon, authenticated;
+revoke execute on function puchecine.entrada_por_token(text) from public;
+grant execute on function puchecine.entrada_por_token(text) to anon, authenticated;
