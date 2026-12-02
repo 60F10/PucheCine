@@ -3,6 +3,11 @@ import type { NextConfig } from "next";
 const nextConfig: NextConfig = {
   cacheComponents: true,
   partialPrefetching: true,
+  // Fuentes Geist que lee next/og al generar la imagen y el PDF de la entrada
+  outputFileTracingIncludes: {
+    "/entrada/**": ["./assets/fonts/**"],
+    "/sesiones/**": ["./assets/fonts/**"],
+  },
   turbopack: {
     rules: {
       "*.css": {

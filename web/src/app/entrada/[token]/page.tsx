@@ -146,13 +146,22 @@ async function Entrada({ params }: Pick<PageProps<"/entrada/[token]">, "params">
         </footer>
       </article>
 
-      <a
-        href={`/entrada/${token}/imagen`}
-        download={`Entrada_${entrada.ticket_id}.png`}
-        className="flex h-12 items-center justify-center rounded-xl bg-[#1a2a6c] font-semibold text-white shadow-lg active:scale-[0.98] print:hidden"
-      >
-        Guardar imagen de la entrada
-      </a>
+      <div className="grid grid-cols-2 gap-3 print:hidden">
+        <a
+          href={`/entrada/${token}/imagen`}
+          download={`Entrada_${entrada.ticket_id}.png`}
+          className="flex h-12 items-center justify-center rounded-xl bg-[#1a2a6c] font-semibold text-white shadow-lg active:scale-[0.98]"
+        >
+          Guardar imagen
+        </a>
+        <a
+          href={`/entrada/${token}/pdf`}
+          download={`Entrada_${entrada.ticket_id}.pdf`}
+          className="flex h-12 items-center justify-center rounded-xl border-2 border-[#1a2a6c] font-semibold text-[#1a2a6c] active:scale-[0.98]"
+        >
+          Descargar PDF
+        </a>
+      </div>
     </div>
   );
 }
