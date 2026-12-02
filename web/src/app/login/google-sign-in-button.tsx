@@ -4,7 +4,7 @@ import { useState } from "react";
 import { GOOGLE_SCOPES } from "@/lib/google";
 import { createClient } from "@/lib/supabase/client";
 
-export function GoogleSignInButton({ next }: { next: string }) {
+export function GoogleSignInButton({ next, label = "Entrar con Google" }: { next: string; label?: string }) {
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -39,7 +39,7 @@ export function GoogleSignInButton({ next }: { next: string }) {
         className="flex h-12 w-full items-center justify-center gap-3 rounded-xl bg-white font-semibold text-neutral-900 shadow-lg transition active:scale-[0.98] disabled:opacity-60"
       >
         <GoogleIcon />
-        {pending ? "Redirigiendo…" : "Entrar con Google"}
+        {pending ? "Redirigiendo…" : label}
       </button>
       {error && (
         <p role="alert" className="text-center text-sm text-red-300">

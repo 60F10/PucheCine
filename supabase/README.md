@@ -22,6 +22,8 @@ const supabase = createClient<Database, 'puchecine'>(url, key, { db: { schema: '
 | `20261202120000_esquema_inicial.sql` | Esquema `puchecine`, permisos base, tipos, tablas, índices y `updated_at` |
 | `20261202120100_butacas_y_tickets.sql` | Asignación de butaca e ID de entrada |
 | `20261202120200_rls_y_permisos.sql` | RLS, permisos por columna, vista de historial y RPC de entrada pública |
+| `20261202171000_sesiones_tipo_contenido.sql` | Tipo de contenido (película o serie) |
+| `20261202180000_envio_entradas.sql` | Canal email/WhatsApp, teléfono, apertura de la entrada, RPC del ciclo de envío y `entrada_por_token` |
 
 ## Modelo
 
@@ -58,8 +60,8 @@ El perfil lo crea la app tras el login (no hay trigger en `auth.users`). Las cre
 - RLS activo en las cuatro tablas de `puchecine`: cada usuario solo lee y escribe filas con `user_id = auth.uid()`.
 - Las FK compuestas `(sesion_id, user_id)` y `(contacto_id, user_id)` impiden mezclar sesiones o contactos de otro usuario.
 - El rol `authenticated` solo puede insertar `sesion_id, contacto_id, nombre, email, fila, asiento` en `invitaciones` y solo puede actualizar `nombre, email, fila, asiento`.
-- `estado_envio`, `intentos`, `resend_message_id`, `enviada_at` y `ultimo_error` los escribe el servidor con la `service_role` key.
-- `anon` no tiene acceso a ninguna tabla. La página `/entrada/[token]` usa `rpc('entrada_publica', { p_token })`, que devuelve los datos de la entrada sin el email del invitado.
+- `estado_envio`, `intentos`, `resend_message_id` (Message-ID de cualquier proveedor), `enviada_at` y `ultimo_error` solo cambian mediante las RPC `reservar_envio` y `finalizar_envio`, que comprueban que la invitación es del usuario. `abierta_at` lo marca `registrar_apertura` desde la página pública.
+- `anon` no tiene acceso a ninguna tabla. La página `/entrada/[token]` usa `rpc('entrada_por_token', { p_token })`, que devuelve los datos de la entrada sin el email del invitado.
 
 ## Tests
 
