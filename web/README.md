@@ -54,7 +54,7 @@ PucheCine usa el proyecto existente `ControlImputaciones` (`https://veixlkzwlmzk
 
 
 1. En el panel del proyecto, ve a *Authentication* → *Sign In / Providers* → **Google**.
-2. Activa *Enable Sign in with Google*, pega *Client ID* y *Client Secret* y guarda. Si ControlImputaciones ya usa Google con otro cliente, añade el *Client ID* de PucheCine en *Client IDs* (separados por comas) o reutiliza el mismo cliente añadiéndole los scopes y orígenes de PucheCine. Copia la *Callback URL* que aparece ahí para el paso 1.6.
+2. Activa *Enable Sign in with Google*, pega *Client ID* y *Client Secret* y guarda. Si ControlImputaciones ya usa Google, reutiliza ese mismo cliente OAuth: Supabase solo admite un cliente web por proyecto. En ese caso, en Google Cloud añade al cliente existente los orígenes de PucheCine y el scope `contacts.readonly` (paso 1) y no crees otro. Copia la *Callback URL* que aparece ahí para el paso 1.6.
 3. Ve a *Project Settings* → *Data API* → *Exposed schemas*, añade `puchecine` y guarda. Los clientes de `src/lib/supabase/` consultan ese esquema por defecto (`DB_SCHEMA`).
 4. Ve a *Authentication* → *URL Configuration*:
    - *Site URL*: déjala como está; es la de ControlImputaciones y cambiarla rompería sus redirecciones.
