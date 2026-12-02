@@ -1,5 +1,6 @@
 import "server-only";
 import { createClient } from "@/lib/supabase/server";
+import type { TipoContenido } from "@/lib/tmdb/types";
 
 export type SesionEstado = "borrador" | "enviada" | "cancelada";
 export type EnvioEstado = "pendiente" | "enviando" | "enviada" | "fallida";
@@ -25,6 +26,7 @@ export type Invitacion = {
 };
 
 export type SesionDetalle = SesionResumen & {
+  tipo_contenido: TipoContenido;
   director: string | null;
   imdb_id: string | null;
   invitaciones: Invitacion[];
@@ -55,7 +57,7 @@ export async function obtenerSesion(id: string): Promise<SesionDetalle | null> {
   const { data, error } = await supabase
     .from("sesiones")
     .select(
-      `${RESUMEN}, director, imdb_id, invitaciones (id, nombre, email, butaca, ticket_id, estado_envio)`,
+      `${RESUMEN}, tipo_contenido, director, imdb_id, invitaciones (id, nombre, email, butaca, ticket_id, estado_envio)`,
     )
     .eq("id", id)
     .order("nombre", { referencedTable: "invitaciones" })

@@ -2,7 +2,14 @@
 
 import { useActionState, useEffect, useRef, useState } from "react";
 
-import { posterUrl, type PeliculaDetalle, type PeliculaResumen } from "@/lib/tmdb/types";
+import {
+  ETIQUETA_AUTORIA,
+  ETIQUETA_TIPO,
+  posterUrl,
+  type PeliculaDetalle,
+  type PeliculaResumen,
+  type TipoContenido,
+} from "@/lib/tmdb/types";
 
 import { crearSesion, type CrearSesionState } from "./actions";
 import { useMovieSearch } from "./use-movie-search";
@@ -54,7 +61,7 @@ export function NuevaSesionForm() {
     >
       {/* ── 1. Película ─────────────────────────────────────────── */}
       <section className="rounded-xl bg-white p-4 shadow-[0_4px_20px_rgba(0,0,0,0.08)]">
-        <h2 className="mb-3 text-sm font-bold uppercase tracking-wide text-[#1a2a6c]">1. Película</h2>
+        <h2 className="mb-3 text-sm font-bold uppercase tracking-wide text-[#1a2a6c]">1. Película o serie</h2>
 
         {elegida ? (
           <PeliculaElegida resumen={elegida} onCambiar={() => setElegida(null)} />
@@ -66,7 +73,7 @@ export function NuevaSesionForm() {
               enterKeyHint="search"
               autoComplete="off"
               autoFocus
-              placeholder="Busca por título…"
+              placeholder="Busca una película o serie…"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               onKeyDown={(e) => e.key === "Enter" && e.preventDefault()}
@@ -76,6 +83,7 @@ export function NuevaSesionForm() {
           </>
         )}
         <input type="hidden" name="tmdbId" value={elegida?.tmdbId ?? ""} />
+        <input type="hidden" name="tipo" value={elegida?.tipo ?? ""} />
         <ErrorCampo mensaje={state.campos?.tmdbId} />
       </section>
 
@@ -156,7 +164,7 @@ function ResultadosBusqueda({
   return (
     <ul className="mt-3 divide-y divide-neutral-100">
       {estado.resultados.map((p) => (
-        <li key={p.tmdbId}>
+        <li key={`${p.tipo}-${p.tmdbId}`}>
           <button
             type="button"
             onClick={() => onElegir(p)}
@@ -166,7 +174,7 @@ function ResultadosBusqueda({
             <span className="min-w-0">
               <span className="block truncate font-semibold text-neutral-900">{p.titulo}</span>
               <span className="block truncate text-sm text-neutral-500">
-                {p.anio ?? "s. f."}
+                <TipoBadge tipo={p.tipo} /> {p.anio ?? "s. f."}
                 {p.tituloOriginal !== p.titulo && ` · ${p.tituloOriginal}`}
               </span>
             </span>
@@ -182,7 +190,7 @@ function PeliculaElegida({ resumen, onCambiar }: { resumen: PeliculaResumen; onC
 
   useEffect(() => {
     const controller = new AbortController();
-    fetch(`/api/tmdb/movie/${resumen.tmdbId}`, { signal: controller.signal })
+    fetch(`/api/tmdb/titulo/${resumen.tipo}/${resumen.tmdbId}`, { signal: controller.signal })
       .then(async (res) => {
         if (!res.ok) throw new Error(String(res.status));
         setDetalle((await res.json()) as PeliculaDetalle);
@@ -191,31 +199,40 @@ function PeliculaElegida({ resumen, onCambiar }: { resumen: PeliculaResumen; onC
         if (!controller.signal.aborted) setDetalle("error");
       });
     return () => controller.abort();
-  }, [resumen.tmdbId]);
+  }, [resumen.tipo, resumen.tmdbId]);
 
   const ficha =
     detalle === null
       ? "Cargando ficha…"
       : detalle === "error"
         ? "No se pudo cargar la ficha"
-        : `Dirección: ${detalle.director ?? "Desconocido"}`;
+        : `${ETIQUETA_AUTORIA[resumen.tipo]}: ${detalle.director ?? "Desconocido"}`;
+  const extra =
+    typeof detalle === "object" && detalle
+      ? [
+          detalle.temporadas && `${detalle.temporadas} temporada${detalle.temporadas === 1 ? "" : "s"}`,
+          detalle.duracionMin && `${detalle.duracionMin} min${resumen.tipo === "serie" ? "/episodio" : ""}`,
+        ]
+          .filter(Boolean)
+          .join(" · ")
+      : "";
 
   return (
     <div className="flex gap-3">
       <Poster path={resumen.posterPath} className="h-[138px] w-[92px] shrink-0" />
       <div className="flex min-w-0 flex-1 flex-col">
         <p className="font-bold text-neutral-900">{resumen.titulo}</p>
-        <p className="text-sm text-neutral-500">{resumen.anio ?? "s. f."}</p>
+        <p className="text-sm text-neutral-500">
+          <TipoBadge tipo={resumen.tipo} /> {resumen.anio ?? "s. f."}
+        </p>
         <p className="mt-1 text-sm text-neutral-700">{ficha}</p>
-        {typeof detalle === "object" && detalle?.duracionMin && (
-          <p className="text-sm text-neutral-500">{detalle.duracionMin} min</p>
-        )}
+        {extra && <p className="text-sm text-neutral-500">{extra}</p>}
         <button
           type="button"
           onClick={onCambiar}
           className="mt-auto self-start text-sm font-semibold text-[#b21f1f] underline underline-offset-2"
         >
-          Cambiar película
+          Cambiar título
         </button>
       </div>
     </div>
@@ -229,6 +246,15 @@ function Poster({ path, className }: { path: string | null; className: string })
   }
   // eslint-disable-next-line @next/next/no-img-element -- evita configurar remotePatterns para image.tmdb.org en esta versión
   return <img src={src} alt="" loading="lazy" className={`${className} rounded object-cover`} />;
+}
+
+function TipoBadge({ tipo }: { tipo: TipoContenido }) {
+  const color = tipo === "serie" ? "bg-[#b21f1f]/10 text-[#b21f1f]" : "bg-[#1a2a6c]/10 text-[#1a2a6c]";
+  return (
+    <span className={`mr-1 inline-block rounded px-1.5 py-px text-[11px] font-bold uppercase tracking-wide ${color}`}>
+      {ETIQUETA_TIPO[tipo]}
+    </span>
+  );
 }
 
 function ErrorCampo({ mensaje }: { mensaje?: string }) {

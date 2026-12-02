@@ -11,7 +11,7 @@ import {
   obtenerSesion,
   type EnvioEstado,
 } from "@/lib/sesiones";
-import { posterUrl } from "@/lib/tmdb/types";
+import { ETIQUETA_AUTORIA, ETIQUETA_TIPO, posterUrl } from "@/lib/tmdb/types";
 
 export const metadata: Metadata = { title: "Sesión" };
 
@@ -58,9 +58,11 @@ async function DetalleSesion({ params }: Pick<PageProps<"/sesiones/[id]">, "para
             <EstadoBadge texto={ESTADO_SESION[sesion.estado]} tono={sesion.estado === "enviada" ? "ok" : "aviso"} />
           </div>
           <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-sm">
+            <dt className="font-semibold text-muted">Tipo</dt>
+            <dd>{ETIQUETA_TIPO[sesion.tipo_contenido]}</dd>
             {sesion.director ? (
               <>
-                <dt className="font-semibold text-muted">Director</dt>
+                <dt className="font-semibold text-muted">{ETIQUETA_AUTORIA[sesion.tipo_contenido]}</dt>
                 <dd>{sesion.director}</dd>
               </>
             ) : null}
