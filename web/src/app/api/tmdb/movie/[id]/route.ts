@@ -20,6 +20,10 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
     return NextResponse.json(await obtenerPelicula(tmdbId));
   } catch (err) {
     const status = err instanceof TmdbError ? err.status : 500;
+    if (err instanceof TmdbError && err.status === 503) {
+      console.error("[tmdb] configuración", err.message);
+      return NextResponse.json({ error: `TMDB mal configurado: ${err.message}` }, { status: 503 });
+    }
     console.error("[tmdb/movie]", err);
     return NextResponse.json(
       { error: status === 404 ? "Película no encontrada" : "No se pudo consultar TMDB" },
